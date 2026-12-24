@@ -1,1 +1,1 @@
-SmartTrack – Shop & Student Management System.
+SmartTrack – Shop & Student Management System
