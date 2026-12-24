@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Spending Records — SmartTrack{% endblock %}
+{% block body_class %}theme-dash theme-student{% endblock %}
+
+{% block content %}
+<div class="dash-shell">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar__brand">
+            <span class="brand__mark"><i data-lucide="layers"></i></span>
+            <div>
+                <strong>SmartTrack</strong>
+                <small>Student Expense Edition</small>
+            </div>
+        </div>
+
+        <nav class="sidebar__nav">
+            <a href="{{ url_for('student_dashboard') }}" class="side-link">
+                <i data-lucide="layout-dashboard"></i>
+                <span>Expense Dashboard</span>
+            </a>
+            <a href="{{ url_for('student_records') }}" class="side-link is-active">
+                <i data-lucide="calendar-days"></i>
+                <span>Spending Records</span>
+            </a>
+            <a href="{{ url_for('landing') }}" class="side-link">
+                <i data-lucide="home"></i>
+                <span>SmartTrack Home</span>
+            </a>
+        </nav>
+
+        <div class="sidebar__user">
+            <div class="avatar">{{ (current_user.full_name or 'U')[0]|upper }}</div>
+            <div class="sidebar__user-meta">
+                <strong>{{ current_user.full_name }}</strong>
+                <span>@{{ current_user.username }}</span>
+            </div>
+            <form method="post" action="{{ url_for('logout') }}">
+                <button type="submit" class="icon-btn icon-btn--logout" title="Sign out" aria-label="Sign out">
+                    <i data-lucide="log-out"></i>
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <div class="dash-main">
+        <header class="topbar">
+            <div class="topbar__left">
+                <button type="button" class="icon-btn mobile-menu-btn" id="menuToggle" aria-label="Toggle menu">
+                    <i data-lucide="menu"></i>
+                </button>
+                <div>
+                    <h1 class="topbar__title">Spending Records</h1>
+                    <p class="topbar__sub">Private daily &amp; monthly history · Total tracked: ₹{{ grand_total|inr }}</p>
+                </div>
+            </div>
+            <div class="topbar__right">
+                <a href="{{ url_for('student_dashboard') }}" class="btn btn--student">
+                    <i data-lucide="arrow-left"></i>
+                    <span>Back to Dashboard</span>
+                </a>
+            </div>
+        </header>
+
+        {% if monthly_summary %}
+        <section class="panel animate-in">
+            <div class="panel__head">
+                <div>
+                    <h2>Monthly Summary</h2>
+                    <p>Aggregated spending by calendar month.</p>
+                </div>
+            </div>
+            <div class="summary-grid">
+                {% for m in monthly_summary %}
+                <div class="summary-tile">
+                    <span class="summary-tile__label">{{ m.month }}</span>
+                    <strong class="summary-tile__val">₹{{ m.total|inr }}</strong>
+                    <span class="summary-tile__meta">{{ m.count }} purchases · {{ m.days }} active day{% if m.days != 1 %}s{% endif %}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+
+        <section class="panel animate-in" style="--delay: 0.1s">
+            <div class="panel__head">
+                <div>
+                    <h2>Daily Breakdown</h2>
+                    <p>Every day you recorded at least one purchase.</p>
+                </div>
+            </div>
+
+            {% if days %}
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th class="text-center">Items Logged</th>
+                            <th class="text-right">Total Spent</th>
+                            <th class="text-right">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for d in days %}
+                        <tr>
+                            <td><strong class="cell-title">{{ d.day }}</strong></td>
+                            <td class="text-center num">{{ d.count }}</td>
+                            <td class="text-right num cell-accent">₹{{ d.total|inr }}</td>
+                            <td class="text-right">
+                                {% if d.is_today %}
+                                    <span class="badge badge--student">Today</span>
+                                {% else %}
+                                    <span class="badge badge--neutral">Completed</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i data-lucide="calendar-x"></i>
+                <h3>No spending records yet</h3>
+                <p>Once you log purchases from your dashboard, daily and monthly summaries will appear here.</p>
+            </div>
+            {% endif %}
+        </section>
+    </div>
+</div>
+{% endblock %}

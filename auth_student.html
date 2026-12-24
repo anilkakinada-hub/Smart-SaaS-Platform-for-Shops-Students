@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == 'register' %}Create Student Account{% else %}Student Login{% endif %} — SmartTrack{% endblock %}
+{% block body_class %}theme-auth theme-student{% endblock %}
+
+{% block content %}
+<div class="auth-bg" aria-hidden="true">
+    <div class="orb orb--1"></div>
+    <div class="orb orb--2"></div>
+    <div class="grid-overlay"></div>
+</div>
+
+<div class="auth-layout">
+    <aside class="auth-side animate-in" style="--delay: 0.05s">
+        <a href="{{ url_for('landing') }}" class="back-home">
+            <i data-lucide="arrow-left"></i>
+            <span>Back to SmartTrack</span>
+        </a>
+
+        <div class="auth-side__body">
+            <div class="auth-badge">
+                <i data-lucide="graduation-cap"></i>
+                <span>Student Portal</span>
+            </div>
+            <h1>Take control of every rupee you spend.</h1>
+            <p>
+                Log daily snacks, books, transport, and hostel expenses in seconds.
+                See clear visual insights and monthly totals — completely private to your account.
+            </p>
+
+            <div class="auth-highlights">
+                <div class="auth-highlight">
+                    <span class="auth-highlight__icon"><i data-lucide="pie-chart"></i></span>
+                    <div>
+                        <strong>Visual Analytics</strong>
+                        <span>7-day trend &amp; category charts</span>
+                    </div>
+                </div>
+                <div class="auth-highlight">
+                    <span class="auth-highlight__icon"><i data-lucide="calendar-days"></i></span>
+                    <div>
+                        <strong>Daily &amp; Monthly Logs</strong>
+                        <span>Review spending history anytime</span>
+                    </div>
+                </div>
+                <div class="auth-highlight">
+                    <span class="auth-highlight__icon"><i data-lucide="user-check"></i></span>
+                    <div>
+                        <strong>Strictly Private</strong>
+                        <span>Only you can see your expenses</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="auth-side__footer">
+            <span>Managing a shop instead?</span>
+            <a href="{{ url_for('shop_login') }}">Switch to Shop Portal &rarr;</a>
+        </div>
+    </aside>
+
+    <main class="auth-card animate-in" style="--delay: 0.14s">
+        <div class="auth-card__header">
+            <div class="auth-card__icon">
+                <i data-lucide="{% if mode == 'register' %}user-plus{% else %}wallet{% endif %}"></i>
+            </div>
+            <h2>{% if mode == 'register' %}Create Student Account{% else %}Student Sign In{% endif %}</h2>
+            <p>
+                {% if mode == 'register' %}
+                    Create your personal, private expense tracker account.
+                {% else %}
+                    Sign in to view and manage your daily expenses.
+                {% endif %}
+            </p>
+        </div>
+
+        <div class="auth-tabs" role="tablist">
+            <a href="{{ url_for('student_login') }}" class="auth-tab {% if mode != 'register' %}is-active{% endif %}">Sign In</a>
+            <a href="{{ url_for('student_register') }}" class="auth-tab {% if mode == 'register' %}is-active{% endif %}">Create Account</a>
+        </div>
+
+        {% if mode == 'register' %}
+            <form method="post" action="{{ url_for('student_register') }}" class="auth-form" autocomplete="on">
+                <div class="field">
+                    <label for="full_name">Full Name</label>
+                    <div class="input-wrap">
+                        <i data-lucide="user-round"></i>
+                        <input id="full_name" name="full_name" type="text" placeholder="e.g. Aarav Kumar" value="{{ last_name or '' }}" required minlength="2" maxlength="120">
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="username">Student Username</label>
+                    <div class="input-wrap">
+                        <i data-lucide="at-sign"></i>
+                        <input id="username" name="username" type="text" placeholder="Choose a unique username" value="{{ last_username or '' }}" required minlength="3" maxlength="80" autocomplete="username">
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="password">Password</label>
+                    <div class="input-wrap">
+                        <i data-lucide="lock"></i>
+                        <input id="password" name="password" type="password" placeholder="At least 6 characters" required minlength="6" autocomplete="new-password">
+                        <button type="button" class="pw-toggle" data-target="password" aria-label="Show password">
+                            <i data-lucide="eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="confirm_password">Confirm Password</label>
+                    <div class="input-wrap">
+                        <i data-lucide="shield-check"></i>
+                        <input id="confirm_password" name="confirm_password" type="password" placeholder="Re-enter password" required minlength="6" autocomplete="new-password">
+                        <button type="button" class="pw-toggle" data-target="confirm_password" aria-label="Show password">
+                            <i data-lucide="eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn--student btn--full ripple">
+                    <span>Create Student Account</span>
+                    <i data-lucide="arrow-right"></i>
+                </button>
+            </form>
+        {% else %}
+            <form method="post" action="{{ url_for('student_login') }}" class="auth-form" autocomplete="on">
+                <div class="field">
+                    <label for="username">Student Username</label>
+                    <div class="input-wrap">
+                        <i data-lucide="user"></i>
+                        <input id="username" name="username" type="text" placeholder="Enter your username" value="{{ last_username or '' }}" required autocomplete="username" autofocus>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="password">Password</label>
+                    <div class="input-wrap">
+                        <i data-lucide="lock"></i>
+                        <input id="password" name="password" type="password" placeholder="Enter your password" required autocomplete="current-password">
+                        <button type="button" class="pw-toggle" data-target="password" aria-label="Show password">
+                            <i data-lucide="eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="auth-options">
+                    <label class="checkbox">
+                        <input type="checkbox" name="remember" checked>
+                        <span>Remember me for 14 days</span>
+                    </label>
+                </div>
+
+                <button type="submit" class="btn btn--student btn--full ripple">
+                    <span>Sign In to Expense Tracker</span>
+                    <i data-lucide="arrow-right"></i>
+                </button>
+            </form>
+        {% endif %}
+
+        <p class="auth-security-note">
+            <i data-lucide="shield"></i>
+            <span>Passwords are securely hashed &amp; your records stay private.</span>
+        </p>
+    </main>
+</div>
+{% endblock %}

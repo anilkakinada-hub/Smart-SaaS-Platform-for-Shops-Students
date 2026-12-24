@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}SmartTrack — One Platform. Two Smart Solutions.{% endblock %}
+{% block body_class %}theme-landing{% endblock %}
+
+{% block content %}
+<div class="landing-bg" aria-hidden="true">
+    <div class="orb orb--1"></div>
+    <div class="orb orb--2"></div>
+    <div class="orb orb--3"></div>
+    <div class="grid-overlay"></div>
+</div>
+
+<header class="landing-nav">
+    <a href="{{ url_for('landing') }}" class="brand">
+        <span class="brand__mark">
+            <i data-lucide="layers"></i>
+        </span>
+        <span class="brand__name">SmartTrack</span>
+    </a>
+    <nav class="landing-nav__links">
+        <a href="#solutions" class="nav-link">Solutions</a>
+        <a href="{{ url_for('shop_login') }}" class="nav-pill nav-pill--shop">
+            <i data-lucide="store"></i> Shop Portal
+        </a>
+        <a href="{{ url_for('student_login') }}" class="nav-pill nav-pill--student">
+            <i data-lucide="graduation-cap"></i> Student Portal
+        </a>
+    </nav>
+</header>
+
+<main class="landing-main">
+    <section class="hero">
+        <div class="hero__badge animate-in" style="--delay: 0.05s">
+            <span class="pulse-dot"></span>
+            <span>Smart SaaS Platform for Shops &amp; Students</span>
+        </div>
+
+        <h1 class="hero__title animate-in" style="--delay: 0.14s">
+            Welcome to <span class="gradient-text">SmartTrack</span>
+        </h1>
+
+        <p class="hero__subtitle animate-in" style="--delay: 0.24s">
+            One Platform. Two Smart Solutions. Better Management.
+        </p>
+
+        <p class="hero__desc animate-in" style="--delay: 0.34s">
+            Empower your daily workflow with two completely independent, secure portals —
+            helping <strong>shopkeepers</strong> manage stock inventory effortlessly and
+            <strong>students</strong> stay on top of everyday expenses with clarity.
+        </p>
+
+        <div class="hero__actions animate-in" style="--delay: 0.44s">
+            <a href="#solutions" class="btn btn--primary ripple">
+                <span>Choose Your Workspace</span>
+                <i data-lucide="arrow-down-right"></i>
+            </a>
+            <div class="hero__meta">
+                <span><i data-lucide="shield-check"></i> Isolated Accounts</span>
+                <span><i data-lucide="zap"></i> Real-Time MySQL</span>
+                <span><i data-lucide="lock"></i> Encrypted Passwords</span>
+            </div>
+        </div>
+
+        <div class="hero__floats" aria-hidden="true">
+            <div class="float-chip float-chip--shop">
+                <i data-lucide="package-check"></i>
+                <div>
+                    <strong>Stock Synced</strong>
+                    <span>Low-stock alerts active</span>
+                </div>
+            </div>
+            <div class="float-chip float-chip--student">
+                <i data-lucide="trending-down"></i>
+                <div>
+                    <strong>Daily Spend</strong>
+                    <span>Analytics updated live</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="solutions" id="solutions">
+        <div class="section-head reveal">
+            <span class="section-eyebrow">Independent Workspaces</span>
+            <h2>Pick the tracker built for you</h2>
+            <p>Each portal has its own dedicated login, private database records, theme, and dashboard.</p>
+        </div>
+
+        <div class="portal-grid">
+            <!-- CARD 1: SHOP STOCK MANAGEMENT -->
+            <article class="portal-card portal-card--shop reveal">
+                <div class="portal-card__glow" aria-hidden="true"></div>
+                <div class="portal-card__top">
+                    <div class="portal-card__icon">
+                        <i data-lucide="package-open"></i>
+                    </div>
+                    <span class="portal-card__tag">Business Edition</span>
+                </div>
+
+                <h3>Shop Stock Management</h3>
+                <p>
+                    Manage your shop inventory, monitor available products, track stock value,
+                    and maintain your business records efficiently.
+                </p>
+
+                <ul class="portal-features">
+                    <li><i data-lucide="check"></i> Real-time stock quantities &amp; total valuation</li>
+                    <li><i data-lucide="check"></i> Automatic low-stock alerts &amp; quick restock</li>
+                    <li><i data-lucide="check"></i> Complete stock movement history log</li>
+                    <li><i data-lucide="check"></i> Dedicated, secure shopkeeper login</li>
+                </ul>
+
+                <div class="portal-card__footer">
+                    <a href="{{ url_for('shop_login') }}" class="btn btn--shop ripple">
+                        <span>Explore Shop Tracker</span>
+                        <i data-lucide="arrow-right"></i>
+                    </a>
+                </div>
+            </article>
+
+            <!-- CARD 2: STUDENT DAILY EXPENSE TRACKER -->
+            <article class="portal-card portal-card--student reveal" style="--delay: 0.12s">
+                <div class="portal-card__glow" aria-hidden="true"></div>
+                <div class="portal-card__top">
+                    <div class="portal-card__icon">
+                        <i data-lucide="wallet"></i>
+                    </div>
+                    <span class="portal-card__tag">Student Edition</span>
+                </div>
+
+                <h3>Student Expense Tracker</h3>
+                <p>
+                    Track your everyday purchases, monitor daily spending, maintain expense records,
+                    and understand your spending habits.
+                </p>
+
+                <ul class="portal-features">
+                    <li><i data-lucide="check"></i> Fast daily purchase entry with categories</li>
+                    <li><i data-lucide="check"></i> Interactive charts &amp; monthly summaries</li>
+                    <li><i data-lucide="check"></i> Searchable daily &amp; historical spending log</li>
+                    <li><i data-lucide="check"></i> 100% private per-student account data</li>
+                </ul>
+
+                <div class="portal-card__footer">
+                    <a href="{{ url_for('student_login') }}" class="btn btn--student ripple">
+                        <span>Explore Student Tracker</span>
+                        <i data-lucide="arrow-right"></i>
+                    </a>
+                </div>
+            </article>
+        </div>
+    </section>
+</main>
+
+<footer class="landing-footer">
+    <div class="landing-footer__inner">
+        <span class="brand brand--sm">
+            <span class="brand__mark"><i data-lucide="layers"></i></span>
+            <span class="brand__name">SmartTrack</span>
+        </span>
+        <p>Built with Flask &amp; MySQL · Two independent portals, one seamless experience.</p>
+    </div>
+</footer>
+{% endblock %}

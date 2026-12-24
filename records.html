@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Day records</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <h1>Day records</h1>
+    <p><a href="/">Back to today</a></p>
+    <div class="card">
+        <table>
+            <tr><th>Day</th><th>Spent</th></tr>
+            {% for d in days %}
+            <tr><td>{{ d.day }}</td><td>Rs {{ d.total }}</td></tr>
+            {% endfor %}
+        </table>
+    </div>
+</body>
+</html>

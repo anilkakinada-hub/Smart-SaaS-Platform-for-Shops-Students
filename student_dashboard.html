@@ -1,0 +1,334 @@
+{% extends "base.html" %}
+{% block title %}Student Expense Dashboard — SmartTrack{% endblock %}
+{% block body_class %}theme-dash theme-student{% endblock %}
+
+{% block scripts_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" defer></script>
+{% endblock %}
+
+{% block content %}
+<div class="dash-shell">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar__brand">
+            <span class="brand__mark"><i data-lucide="layers"></i></span>
+            <div>
+                <strong>SmartTrack</strong>
+                <small>Student Expense Edition</small>
+            </div>
+        </div>
+
+        <nav class="sidebar__nav">
+            <a href="{{ url_for('student_dashboard') }}" class="side-link is-active">
+                <i data-lucide="layout-dashboard"></i>
+                <span>Expense Dashboard</span>
+            </a>
+            <a href="{{ url_for('student_records') }}" class="side-link">
+                <i data-lucide="calendar-days"></i>
+                <span>Spending Records</span>
+            </a>
+            <a href="{{ url_for('landing') }}" class="side-link">
+                <i data-lucide="home"></i>
+                <span>SmartTrack Home</span>
+            </a>
+        </nav>
+
+        <div class="sidebar__user">
+            <div class="avatar">{{ (current_user.full_name or 'U')[0]|upper }}</div>
+            <div class="sidebar__user-meta">
+                <strong>{{ current_user.full_name }}</strong>
+                <span>@{{ current_user.username }}</span>
+            </div>
+            <form method="post" action="{{ url_for('logout') }}">
+                <button type="submit" class="icon-btn icon-btn--logout" title="Sign out" aria-label="Sign out">
+                    <i data-lucide="log-out"></i>
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <div class="dash-main">
+        <header class="topbar">
+            <div class="topbar__left">
+                <button type="button" class="icon-btn mobile-menu-btn" id="menuToggle" aria-label="Toggle menu">
+                    <i data-lucide="menu"></i>
+                </button>
+                <div>
+                    <h1 class="topbar__title">My Daily Expenses</h1>
+                    <p class="topbar__sub">{{ today }} · Private tracker for {{ current_user.full_name }}</p>
+                </div>
+            </div>
+            <div class="topbar__right">
+                <a href="{{ url_for('student_records') }}" class="btn btn--ghost">
+                    <i data-lucide="calendar-days"></i>
+                    <span>Past Records</span>
+                </a>
+                <form method="post" action="{{ url_for('logout') }}" class="inline-form">
+                    <button type="submit" class="btn btn--outline-danger">
+                        <i data-lucide="log-out"></i>
+                        <span>Logout</span>
+                    </button>
+                </form>
+            </div>
+        </header>
+
+        <!-- Summary KPI Cards -->
+        <section class="stats-grid">
+            <div class="stat-card animate-in" style="--delay: 0.04s">
+                <div class="stat-card__icon"><i data-lucide="wallet"></i></div>
+                <div class="stat-card__body">
+                    <span class="stat-card__label">Spent Today</span>
+                    <strong class="stat-card__value" data-prefix="₹" data-count="{{ '%.2f'|format(today_total) }}" data-decimals="2">₹{{ today_total|inr }}</strong>
+                    <span class="stat-card__hint">{{ today_count }} purchase{% if today_count != 1 %}s{% endif %} logged</span>
+                </div>
+            </div>
+
+            <div class="stat-card animate-in" style="--delay: 0.1s">
+                <div class="stat-card__icon"><i data-lucide="calendar-range"></i></div>
+                <div class="stat-card__body">
+                    <span class="stat-card__label">This Month</span>
+                    <strong class="stat-card__value" data-prefix="₹" data-count="{{ '%.2f'|format(month_total) }}" data-decimals="2">₹{{ month_total|inr }}</strong>
+                    <span class="stat-card__hint">Monthly expenditure</span>
+                </div>
+            </div>
+
+            <div class="stat-card animate-in" style="--delay: 0.16s">
+                <div class="stat-card__icon"><i data-lucide="trending-up"></i></div>
+                <div class="stat-card__body">
+                    <span class="stat-card__label">Daily Average</span>
+                    <strong class="stat-card__value" data-prefix="₹" data-count="{{ '%.2f'|format(daily_avg) }}" data-decimals="2">₹{{ daily_avg|inr }}</strong>
+                    <span class="stat-card__hint">Per active day this month</span>
+                </div>
+            </div>
+
+            <div class="stat-card animate-in" style="--delay: 0.22s">
+                <div class="stat-card__icon"><i data-lucide="receipt"></i></div>
+                <div class="stat-card__body">
+                    <span class="stat-card__label">All-Time Total</span>
+                    <strong class="stat-card__value" data-prefix="₹" data-count="{{ '%.2f'|format(all_time_total) }}" data-decimals="2">₹{{ all_time_total|inr }}</strong>
+                    <span class="stat-card__hint">{{ total_entries }} total entries</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Add Expense Panel -->
+        <section class="panel animate-in" style="--delay: 0.26s">
+            <div class="panel__head">
+                <div>
+                    <h2>Log a Purchase</h2>
+                    <p>Record what you bought today — totals calculate automatically.</p>
+                </div>
+                <span class="live-preview live-preview--student" id="studentPreview">Total: ₹0.00</span>
+            </div>
+            <form method="post" action="{{ url_for('student_add') }}" class="entry-form entry-form--student">
+                <div class="field">
+                    <label for="exp_item">Item / Description</label>
+                    <input id="exp_item" name="item" type="text" placeholder="e.g. Notebook, Lunch, Bus pass" required maxlength="100">
+                </div>
+                <div class="field">
+                    <label for="exp_qty">Qty</label>
+                    <input id="exp_qty" name="quantity" type="number" min="1" value="1" required data-calc-qty="studentPreview">
+                </div>
+                <div class="field">
+                    <label for="exp_price">Price Each (₹)</label>
+                    <input id="exp_price" name="price" type="number" step="0.01" min="0" placeholder="0.00" required data-calc-price="studentPreview">
+                </div>
+                <div class="field">
+                    <label for="exp_cat">Category</label>
+                    <select id="exp_cat" name="category">
+                        {% for cat in expense_categories %}
+                            <option value="{{ cat }}">{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="exp_date">Date</label>
+                    <input id="exp_date" name="bought_on" type="date" value="{{ today_iso }}" max="{{ today_iso }}">
+                </div>
+                <button type="submit" class="btn btn--student ripple">
+                    <i data-lucide="plus"></i>
+                    <span>Add Expense</span>
+                </button>
+            </form>
+        </section>
+
+        <!-- Analytics Charts -->
+        <section class="charts-grid animate-in" style="--delay: 0.3s">
+            <div class="panel chart-panel">
+                <div class="panel__head">
+                    <div>
+                        <h2>7-Day Spending Trend</h2>
+                        <p>Your daily spending over the past week.</p>
+                    </div>
+                </div>
+                <div class="chart-wrap">
+                    <canvas id="dailySpendChart"></canvas>
+                </div>
+            </div>
+
+            <div class="panel chart-panel">
+                <div class="panel__head">
+                    <div>
+                        <h2>Spending by Category</h2>
+                        <p>Breakdown of your current month.</p>
+                    </div>
+                </div>
+                <div class="chart-wrap chart-wrap--donut">
+                    {% if chart_categories %}
+                        <canvas id="categoryChart"></canvas>
+                    {% else %}
+                        <div class="empty-state empty-state--compact">
+                            <i data-lucide="pie-chart"></i>
+                            <p>Add an expense this month to see your category breakdown.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </section>
+
+        <!-- Purchases Table Panel -->
+        <section class="panel animate-in" style="--delay: 0.36s">
+            <div class="panel__head panel__head--wrap">
+                <div>
+                    <h2>Expense Entries</h2>
+                    <p>Showing total of <strong class="accent-student">₹{{ filtered_total|inr }}</strong> for current view.</p>
+                </div>
+                <form method="get" action="{{ url_for('student_dashboard') }}" class="toolbar">
+                    <div class="search-box">
+                        <i data-lucide="search"></i>
+                        <input type="text" name="q" value="{{ query }}" placeholder="Search items...">
+                    </div>
+                    <select name="range" onchange="this.form.submit()" aria-label="Filter date range">
+                        <option value="today" {% if range_filter == 'today' %}selected{% endif %}>Today</option>
+                        <option value="week" {% if range_filter == 'week' %}selected{% endif %}>Last 7 Days</option>
+                        <option value="month" {% if range_filter == 'month' %}selected{% endif %}>This Month</option>
+                        <option value="all" {% if range_filter == 'all' %}selected{% endif %}>All Time</option>
+                    </select>
+                    <select name="category" onchange="this.form.submit()" aria-label="Filter category">
+                        <option value="all" {% if category_filter == 'all' %}selected{% endif %}>All Categories</option>
+                        {% for cat in expense_categories %}
+                            <option value="{{ cat }}" {% if category_filter == cat %}selected{% endif %}>{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn--ghost btn--sm">Apply</button>
+                </form>
+            </div>
+
+            {% if purchases %}
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Item</th>
+                            <th>Category</th>
+                            <th class="text-center">Date</th>
+                            <th class="text-center">Qty</th>
+                            <th class="text-right">Each</th>
+                            <th class="text-right">Total</th>
+                            <th class="text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in purchases %}
+                        <tr>
+                            <td><strong class="cell-title">{{ p.item }}</strong></td>
+                            <td><span class="badge badge--student">{{ p.category }}</span></td>
+                            <td class="text-center cell-muted">{{ p.bought_on.strftime('%d %b %Y') if p.bought_on else '' }}</td>
+                            <td class="text-center num">{{ p.qty }}</td>
+                            <td class="text-right num">₹{{ p.price|inr }}</td>
+                            <td class="text-right num cell-accent">₹{{ p.total|inr }}</td>
+                            <td class="text-right">
+                                <div class="row-actions">
+                                    <button
+                                        type="button"
+                                        class="icon-btn"
+                                        title="Edit expense"
+                                        data-edit-expense
+                                        data-action="{{ url_for('student_edit', purchase_id=p.id) }}"
+                                        data-item="{{ p.item }}"
+                                        data-qty="{{ p.qty }}"
+                                        data-price="{{ '%.2f'|format(p.price) }}"
+                                        data-category="{{ p.category }}"
+                                        data-date="{{ p.bought_on.isoformat() if p.bought_on else today_iso }}"
+                                    >
+                                        <i data-lucide="pencil"></i>
+                                    </button>
+                                    <form method="post" action="{{ url_for('student_delete', purchase_id=p.id) }}" data-confirm="Delete expense '{{ p.item }}'?">
+                                        <button type="submit" class="icon-btn icon-btn--danger" title="Delete expense">
+                                            <i data-lucide="trash-2"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i data-lucide="receipt"></i>
+                <h3>No expenses recorded here</h3>
+                <p>{% if query or category_filter != 'all' %}Try resetting your filters or switching the date range.{% else %}Log your first purchase above to start tracking your spending!{% endif %}</p>
+            </div>
+            {% endif %}
+        </section>
+    </div>
+</div>
+
+<!-- Chart Data Payload -->
+<script type="application/json" id="studentChartData">
+{{ {
+    "days": chart_days,
+    "dayTotals": chart_day_totals,
+    "categories": chart_categories,
+    "catTotals": chart_cat_totals
+} | tojson }}
+</script>
+
+<!-- Edit Expense Modal -->
+<div class="modal" id="editExpenseModal" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal__backdrop" data-close-modal></div>
+    <div class="modal__card">
+        <div class="modal__head">
+            <h3>Edit Expense</h3>
+            <button type="button" class="icon-btn" data-close-modal aria-label="Close modal">
+                <i data-lucide="x"></i>
+            </button>
+        </div>
+        <form method="post" id="editExpenseForm" class="modal__form">
+            <div class="field">
+                <label for="edit_exp_item">Item / Description</label>
+                <input id="edit_exp_item" name="item" type="text" required maxlength="100">
+            </div>
+            <div class="field-row">
+                <div class="field">
+                    <label for="edit_exp_qty">Quantity</label>
+                    <input id="edit_exp_qty" name="quantity" type="number" min="1" required>
+                </div>
+                <div class="field">
+                    <label for="edit_exp_price">Price Each (₹)</label>
+                    <input id="edit_exp_price" name="price" type="number" step="0.01" min="0" required>
+                </div>
+            </div>
+            <div class="field-row">
+                <div class="field">
+                    <label for="edit_exp_cat">Category</label>
+                    <select id="edit_exp_cat" name="category">
+                        {% for cat in expense_categories %}
+                            <option value="{{ cat }}">{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="edit_exp_date">Date</label>
+                    <input id="edit_exp_date" name="bought_on" type="date" max="{{ today_iso }}" required>
+                </div>
+            </div>
+            <div class="modal__actions">
+                <button type="button" class="btn btn--ghost" data-close-modal>Cancel</button>
+                <button type="submit" class="btn btn--student ripple">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

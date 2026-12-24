@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Stock History — SmartTrack{% endblock %}
+{% block body_class %}theme-dash theme-shop{% endblock %}
+
+{% block content %}
+<div class="dash-shell">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar__brand">
+            <span class="brand__mark"><i data-lucide="layers"></i></span>
+            <div>
+                <strong>SmartTrack</strong>
+                <small>Shop Stock Edition</small>
+            </div>
+        </div>
+
+        <nav class="sidebar__nav">
+            <a href="{{ url_for('shop_dashboard') }}" class="side-link">
+                <i data-lucide="layout-dashboard"></i>
+                <span>Inventory Dashboard</span>
+            </a>
+            <a href="{{ url_for('shop_history') }}" class="side-link is-active">
+                <i data-lucide="history"></i>
+                <span>Stock History</span>
+            </a>
+            <a href="{{ url_for('landing') }}" class="side-link">
+                <i data-lucide="home"></i>
+                <span>SmartTrack Home</span>
+            </a>
+        </nav>
+
+        <div class="sidebar__user">
+            <div class="avatar">{{ (current_user.full_name or 'S')[0]|upper }}</div>
+            <div class="sidebar__user-meta">
+                <strong>{{ current_user.full_name }}</strong>
+                <span>@{{ current_user.username }}</span>
+            </div>
+            <form method="post" action="{{ url_for('logout') }}">
+                <button type="submit" class="icon-btn icon-btn--logout" title="Sign out" aria-label="Sign out">
+                    <i data-lucide="log-out"></i>
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <div class="dash-main">
+        <header class="topbar">
+            <div class="topbar__left">
+                <button type="button" class="icon-btn mobile-menu-btn" id="menuToggle" aria-label="Toggle menu">
+                    <i data-lucide="menu"></i>
+                </button>
+                <div>
+                    <h1 class="topbar__title">Stock History Log</h1>
+                    <p class="topbar__sub">Complete audit trail of every inventory change for your shop</p>
+                </div>
+            </div>
+            <div class="topbar__right">
+                <a href="{{ url_for('shop_dashboard') }}" class="btn btn--shop">
+                    <i data-lucide="arrow-left"></i>
+                    <span>Back to Inventory</span>
+                </a>
+            </div>
+        </header>
+
+        <section class="panel animate-in">
+            <div class="panel__head panel__head--wrap">
+                <div>
+                    <h2>Movement Records</h2>
+                    <p>Showing the latest {{ history|length }} stock events.</p>
+                </div>
+                <form method="get" action="{{ url_for('shop_history') }}" class="toolbar">
+                    <div class="search-box">
+                        <i data-lucide="search"></i>
+                        <input type="text" name="q" value="{{ query }}" placeholder="Search product or note...">
+                    </div>
+                    <select name="action" onchange="this.form.submit()" aria-label="Filter by action">
+                        <option value="all" {% if action_filter == 'all' %}selected{% endif %}>All Actions</option>
+                        <option value="added" {% if action_filter == 'added' %}selected{% endif %}>Added</option>
+                        <option value="restocked" {% if action_filter == 'restocked' %}selected{% endif %}>Restocked</option>
+                        <option value="sold" {% if action_filter == 'sold' %}selected{% endif %}>Sold / Deducted</option>
+                        <option value="updated" {% if action_filter == 'updated' %}selected{% endif %}>Updated</option>
+                        <option value="deleted" {% if action_filter == 'deleted' %}selected{% endif %}>Deleted</option>
+                        <option value="initial" {% if action_filter == 'initial' %}selected{% endif %}>Initial</option>
+                    </select>
+                    <button type="submit" class="btn btn--ghost btn--sm">Filter</button>
+                </form>
+            </div>
+
+            {% if history %}
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th class="text-center">Action</th>
+                            <th class="text-center">Change</th>
+                            <th class="text-center">Resulting Qty</th>
+                            <th class="text-right">Unit Price</th>
+                            <th>Note</th>
+                            <th class="text-right">Date &amp; Time</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for h in history %}
+                        <tr>
+                            <td><strong class="cell-title">{{ h.item_name }}</strong></td>
+                            <td class="text-center">
+                                <span class="badge badge--{{ 'ok' if h.action in ('added', 'restocked', 'initial') else ('danger' if h.action in ('deleted', 'sold') else 'neutral') }}">
+                                    {{ h.action|capitalize }}
+                                </span>
+                            </td>
+                            <td class="text-center num">
+                                {% if h.qty_change > 0 %}+{% endif %}{{ h.qty_change }}
+                            </td>
+                            <td class="text-center num">{{ h.new_qty }}</td>
+                            <td class="text-right num">₹{{ h.unit_price|inr }}</td>
+                            <td class="cell-muted">{{ h.note }}</td>
+                            <td class="text-right cell-muted">{{ h.created_at.strftime('%d %b %Y, %I:%M %p') if h.created_at else '' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i data-lucide="history"></i>
+                <h3>No history records match</h3>
+                <p>Changes you make to products will automatically appear here.</p>
+            </div>
+            {% endif %}
+        </section>
+    </div>
+</div>
+{% endblock %}

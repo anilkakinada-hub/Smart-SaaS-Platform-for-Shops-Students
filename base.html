@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SmartTrack{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    {% block head_extra %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+
+    {# Floating toast notifications for Flask flash messages #}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="toast-stack" id="toastStack" aria-live="polite">
+                {% for category, message in messages %}
+                    <div class="toast toast--{{ category }}" role="status">
+                        <span class="toast__icon">
+                            {% if category == 'success' %}
+                                <i data-lucide="check-circle-2"></i>
+                            {% elif category == 'error' %}
+                                <i data-lucide="alert-circle"></i>
+                            {% elif category == 'warning' %}
+                                <i data-lucide="alert-triangle"></i>
+                            {% else %}
+                                <i data-lucide="info"></i>
+                            {% endif %}
+                        </span>
+                        <span class="toast__text">{{ message }}</span>
+                        <button type="button" class="toast__close" aria-label="Dismiss notification">
+                            <i data-lucide="x"></i>
+                        </button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+
+    <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>
+    {% block scripts_extra %}{% endblock %}
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>

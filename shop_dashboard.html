@@ -1,0 +1,337 @@
+{% extends "base.html" %}
+{% block title %}Shop Stock Dashboard — SmartTrack{% endblock %}
+{% block body_class %}theme-dash theme-shop{% endblock %}
+
+{% block content %}
+<div class="dash-shell">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar__brand">
+            <span class="brand__mark"><i data-lucide="layers"></i></span>
+            <div>
+                <strong>SmartTrack</strong>
+                <small>Shop Stock Edition</small>
+            </div>
+        </div>
+
+        <nav class="sidebar__nav">
+            <a href="{{ url_for('shop_dashboard') }}" class="side-link is-active">
+                <i data-lucide="layout-dashboard"></i>
+                <span>Inventory Dashboard</span>
+            </a>
+            <a href="{{ url_for('shop_history') }}" class="side-link">
+                <i data-lucide="history"></i>
+                <span>Stock History</span>
+            </a>
+            <a href="{{ url_for('landing') }}" class="side-link">
+                <i data-lucide="home"></i>
+                <span>SmartTrack Home</span>
+            </a>
+        </nav>
+
+        <div class="sidebar__user">
+            <div class="avatar">{{ (current_user.full_name or 'S')[0]|upper }}</div>
+            <div class="sidebar__user-meta">
+                <strong>{{ current_user.full_name }}</strong>
+                <span>@{{ current_user.username }}</span>
+            </div>
+            <form method="post" action="{{ url_for('logout') }}">
+                <button type="submit" class="icon-btn icon-btn--logout" title="Sign out" aria-label="Sign out">
+                    <i data-lucide="log-out"></i>
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <div class="dash-main">
+        <header class="topbar">
+            <div class="topbar__left">
+                <button type="button" class="icon-btn mobile-menu-btn" id="menuToggle" aria-label="Toggle menu">
+                    <i data-lucide="menu"></i>
+                </button>
+                <div>
+                    <h1 class="topbar__title">Shop Inventory</h1>
+                    <p class="topbar__sub">{{ today }} · Manage products, valuation &amp; restocks</p>
+                </div>
+            </div>
+            <div class="topbar__right">
+                <a href="{{ url_for('shop_history') }}" class="btn btn--ghost">
+                    <i data-lucide="history"></i>
+                    <span>History Log</span>
+                </a>
+                <form method="post" action="{{ url_for('logout') }}" class="inline-form">
+                    <button type="submit" class="btn btn--outline-danger">
+                        <i data-lucide="log-out"></i>
+                        <span>Logout</span>
+                    </button>
+                </form>
+            </div>
+        </header>
+
+        <!-- Summary KPI Cards -->
+        <section class="stats-grid">
+            <div class="stat-card animate-in" style="--delay: 0.04s">
+                <div class="stat-card__icon"><i data-lucide="boxes"></i></div>
+                <div class="stat-card__body">
+                    <span class="stat-card__label">Total Products</span>
+                    <strong class="stat-card__value" data-count="{{ total_products }}">{{ total_products }}</strong>
+                    <span class="stat-card__hint">Unique catalog items</span>
+                </div>
+            </div>
+
+            <div class="stat-card animate-in" style="--delay: 0.1s">
+                <div class="stat-card__icon"><i data-lucide="package-check"></i></div>
+                <div class="stat-card__body">
+                    <span class="stat-card__label">Available Units</span>
+                    <strong class="stat-card__value" data-count="{{ total_units }}">{{ total_units }}</strong>
+                    <span class="stat-card__hint">Total items in stock</span>
+                </div>
+            </div>
+
+            <div class="stat-card animate-in" style="--delay: 0.16s">
+                <div class="stat-card__icon"><i data-lucide="indian-rupee"></i></div>
+                <div class="stat-card__body">
+                    <span class="stat-card__label">Total Stock Value</span>
+                    <strong class="stat-card__value" data-prefix="₹" data-count="{{ '%.2f'|format(stock_value) }}" data-decimals="2">₹{{ stock_value|inr }}</strong>
+                    <span class="stat-card__hint">Current retail worth</span>
+                </div>
+            </div>
+
+            <div class="stat-card {% if low_stock_count > 0 %}stat-card--alert{% endif %} animate-in" style="--delay: 0.22s">
+                <div class="stat-card__icon"><i data-lucide="alert-triangle"></i></div>
+                <div class="stat-card__body">
+                    <span class="stat-card__label">Low-Stock Alerts</span>
+                    <strong class="stat-card__value" data-count="{{ low_stock_count }}">{{ low_stock_count }}</strong>
+                    <span class="stat-card__hint">Below alert threshold</span>
+                </div>
+            </div>
+        </section>
+
+        {% if low_stock_items %}
+        <div class="alert-banner animate-in" style="--delay: 0.24s">
+            <i data-lucide="bell-ring"></i>
+            <div>
+                <strong>{{ low_stock_items|length }} product{% if low_stock_items|length != 1 %}s{% endif %} running low:</strong>
+                {% for item in low_stock_items[:4] %}
+                    <span class="chip chip--danger">{{ item.name }} ({{ item.qty }} left)</span>
+                {% endfor %}
+                {% if low_stock_items|length > 4 %}
+                    <span class="chip chip--danger">+{{ low_stock_items|length - 4 }} more</span>
+                {% endif %}
+            </div>
+            <a href="{{ url_for('shop_dashboard', filter='low') }}" class="alert-banner__action">View all</a>
+        </div>
+        {% endif %}
+
+        <!-- Add Product Panel -->
+        <section class="panel animate-in" style="--delay: 0.26s">
+            <div class="panel__head">
+                <div>
+                    <h2>Add New Product</h2>
+                    <p>Add stock items with unit price and custom low-stock alert threshold.</p>
+                </div>
+                <span class="live-preview" id="shopPreview">Value: ₹0.00</span>
+            </div>
+            <form method="post" action="{{ url_for('shop_add') }}" class="entry-form entry-form--shop">
+                <div class="field">
+                    <label for="prod_name">Product Name</label>
+                    <input id="prod_name" name="name" type="text" placeholder="e.g. Basmati Rice 1kg" required maxlength="100">
+                </div>
+                <div class="field">
+                    <label for="prod_qty">Quantity</label>
+                    <input id="prod_qty" name="quantity" type="number" min="0" placeholder="0" required data-calc-qty="shopPreview">
+                </div>
+                <div class="field">
+                    <label for="prod_price">Unit Price (₹)</label>
+                    <input id="prod_price" name="price" type="number" step="0.01" min="0" placeholder="0.00" required data-calc-price="shopPreview">
+                </div>
+                <div class="field">
+                    <label for="prod_thresh">Alert Below</label>
+                    <input id="prod_thresh" name="threshold" type="number" min="1" value="10" required>
+                </div>
+                <button type="submit" class="btn btn--shop ripple">
+                    <i data-lucide="plus"></i>
+                    <span>Add Product</span>
+                </button>
+            </form>
+        </section>
+
+        <!-- Inventory Table Panel -->
+        <section class="panel animate-in" style="--delay: 0.32s">
+            <div class="panel__head panel__head--wrap">
+                <div>
+                    <h2>Inventory Catalog</h2>
+                    <p>Search, filter, quick-adjust stock levels, or edit product details.</p>
+                </div>
+                <form method="get" action="{{ url_for('shop_dashboard') }}" class="toolbar">
+                    <div class="search-box">
+                        <i data-lucide="search"></i>
+                        <input type="text" name="q" value="{{ query }}" placeholder="Search products...">
+                    </div>
+                    <select name="filter" onchange="this.form.submit()" aria-label="Filter stock status">
+                        <option value="all" {% if stock_filter == 'all' %}selected{% endif %}>All Products</option>
+                        <option value="low" {% if stock_filter == 'low' %}selected{% endif %}>Low Stock Only</option>
+                        <option value="in_stock" {% if stock_filter == 'in_stock' %}selected{% endif %}>Healthy Stock</option>
+                    </select>
+                    <button type="submit" class="btn btn--ghost btn--sm">Apply</button>
+                    {% if query or stock_filter != 'all' %}
+                        <a href="{{ url_for('shop_dashboard') }}" class="btn btn--ghost btn--sm">Reset</a>
+                    {% endif %}
+                </form>
+            </div>
+
+            {% if stock %}
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th class="text-center">Quantity</th>
+                            <th class="text-center">Status</th>
+                            <th class="text-right">Unit Price</th>
+                            <th class="text-right">Stock Value</th>
+                            <th class="text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in stock %}
+                        <tr class="{% if item.out %}row-danger{% elif item.low %}row-warn{% endif %}">
+                            <td>
+                                <strong class="cell-title">{{ item.name }}</strong>
+                                <span class="cell-sub">Alert below {{ item.threshold }}</span>
+                            </td>
+                            <td class="text-center">
+                                <div class="qty-control">
+                                    <form method="post" action="{{ url_for('shop_adjust', item_id=item.id) }}">
+                                        <input type="hidden" name="delta" value="-1">
+                                        <button type="submit" class="qty-btn" title="Decrease by 1" {% if item.qty <= 0 %}disabled{% endif %}>−</button>
+                                    </form>
+                                    <span class="qty-val">{{ item.qty }}</span>
+                                    <form method="post" action="{{ url_for('shop_adjust', item_id=item.id) }}">
+                                        <input type="hidden" name="delta" value="1">
+                                        <button type="submit" class="qty-btn" title="Increase by 1">+</button>
+                                    </form>
+                                </div>
+                            </td>
+                            <td class="text-center">
+                                {% if item.out %}
+                                    <span class="badge badge--danger">Out of Stock</span>
+                                {% elif item.low %}
+                                    <span class="badge badge--warn">Low Stock</span>
+                                {% else %}
+                                    <span class="badge badge--ok">In Stock</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-right num">₹{{ item.price|inr }}</td>
+                            <td class="text-right num cell-accent">₹{{ item.total|inr }}</td>
+                            <td class="text-right">
+                                <div class="row-actions">
+                                    <button
+                                        type="button"
+                                        class="icon-btn"
+                                        title="Edit product"
+                                        data-edit-product
+                                        data-action="{{ url_for('shop_update', item_id=item.id) }}"
+                                        data-name="{{ item.name }}"
+                                        data-qty="{{ item.qty }}"
+                                        data-price="{{ '%.2f'|format(item.price) }}"
+                                        data-threshold="{{ item.threshold }}"
+                                    >
+                                        <i data-lucide="pencil"></i>
+                                    </button>
+                                    <form method="post" action="{{ url_for('shop_delete', item_id=item.id) }}" data-confirm="Remove '{{ item.name }}' from inventory?">
+                                        <button type="submit" class="icon-btn icon-btn--danger" title="Delete product">
+                                            <i data-lucide="trash-2"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i data-lucide="package-search"></i>
+                <h3>No products found</h3>
+                <p>{% if query or stock_filter != 'all' %}Try clearing your search or filter.{% else %}Add your first product above to start tracking your inventory.{% endif %}</p>
+            </div>
+            {% endif %}
+        </section>
+
+        <!-- Recent Stock Activity -->
+        {% if recent_history %}
+        <section class="panel animate-in" style="--delay: 0.36s">
+            <div class="panel__head">
+                <div>
+                    <h2>Recent Stock Activity</h2>
+                    <p>Latest changes logged in your inventory history.</p>
+                </div>
+                <a href="{{ url_for('shop_history') }}" class="btn btn--ghost btn--sm">
+                    <span>Full History</span>
+                    <i data-lucide="arrow-right"></i>
+                </a>
+            </div>
+            <div class="activity-list">
+                {% for h in recent_history %}
+                <div class="activity-item">
+                    <span class="activity-dot activity-dot--{{ h.action }}"></span>
+                    <div class="activity-body">
+                        <strong>{{ h.item_name }}</strong>
+                        <span>{{ h.note }} · New qty: {{ h.new_qty }}</span>
+                    </div>
+                    <span class="badge badge--{{ 'ok' if h.qty_change > 0 else ('danger' if h.qty_change < 0 else 'neutral') }}">
+                        {% if h.qty_change > 0 %}+{% endif %}{{ h.qty_change }}
+                    </span>
+                    <time>{{ h.created_at.strftime('%d %b, %I:%M %p') if h.created_at else '' }}</time>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Edit Product Modal -->
+<div class="modal" id="editProductModal" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal__backdrop" data-close-modal></div>
+    <div class="modal__card">
+        <div class="modal__head">
+            <h3>Edit Product</h3>
+            <button type="button" class="icon-btn" data-close-modal aria-label="Close modal">
+                <i data-lucide="x"></i>
+            </button>
+        </div>
+        <form method="post" id="editProductForm" class="modal__form">
+            <div class="field">
+                <label for="edit_prod_name">Product Name</label>
+                <input id="edit_prod_name" name="name" type="text" required maxlength="100">
+            </div>
+            <div class="field-row">
+                <div class="field">
+                    <label for="edit_prod_qty">Quantity</label>
+                    <input id="edit_prod_qty" name="quantity" type="number" min="0" required>
+                </div>
+                <div class="field">
+                    <label for="edit_prod_price">Unit Price (₹)</label>
+                    <input id="edit_prod_price" name="price" type="number" step="0.01" min="0" required>
+                </div>
+            </div>
+            <div class="field-row">
+                <div class="field">
+                    <label for="edit_prod_thresh">Low-Stock Alert Below</label>
+                    <input id="edit_prod_thresh" name="threshold" type="number" min="1" required>
+                </div>
+                <div class="field">
+                    <label for="edit_prod_note">Change Note (Optional)</label>
+                    <input id="edit_prod_note" name="note" type="text" placeholder="e.g. Monthly restock" maxlength="255">
+                </div>
+            </div>
+            <div class="modal__actions">
+                <button type="button" class="btn btn--ghost" data-close-modal>Cancel</button>
+                <button type="submit" class="btn btn--shop ripple">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

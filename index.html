@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My Shop</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <h1>My Shop</h1>
+    <p><a href="/records">See day records</a></p>
+
+    <div class="card">
+        <h2>Today: {{ today }}</h2>
+        <form method="post" action="/buy">
+            <input name="item" placeholder="Item" required>
+            <input name="quantity" type="number" min="1" placeholder="Quantity" required>
+            <input name="price" type="number" step="0.01" placeholder="Price for one" required>
+            <button type="submit">Add purchase</button>
+        </form>
+        <table>
+            <tr><th>Item</th><th>Qty</th><th>Each</th><th>Total</th></tr>
+            {% for p in purchases %}
+            <tr><td>{{ p.item }}</td><td>{{ p.qty }}</td><td>Rs {{ p.price }}</td><td>Rs {{ p.total }}</td></tr>
+            {% endfor %}
+        </table>
+        <p class="total">Spent today: Rs {{ day_total }}</p>
+    </div>
+
+    <div class="card">
+        <h2>Stock</h2>
+        <form method="post" action="/add">
+            <input name="name" placeholder="Item name" required>
+            <input name="quantity" type="number" placeholder="Quantity" required>
+            <input name="price" type="number" step="0.01" placeholder="Price for one" required>
+            <button type="submit">Add stock</button>
+        </form>
+        <table>
+            <tr><th>Item</th><th>Qty</th><th>Each</th><th>Total</th></tr>
+            {% for s in stock %}
+            <tr class="{{ 'low' if s.low else '' }}"><td>{{ s.name }}</td><td>{{ s.qty }}</td><td>Rs {{ s.price }}</td><td>Rs {{ s.total }}</td></tr>
+            {% endfor %}
+        </table>
+        <p class="total">Stock value: Rs {{ stock_value }}</p>
+    </div>
+</body>
+</html>
